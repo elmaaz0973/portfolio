@@ -73,7 +73,7 @@ const projects = [
     {title:"Apple Website Clone", category:["frontend"], img:"images/apple.png", link:"https://apple-project-weld.vercel.app/"},
     {title:"CRUD System", category:["fullstack"], img:"images/natgas.png", link:"https://natgas-project.vercel.app/"},
     {title:"MoaazVerse", category:["fullstack"], img:"images/moaazverse.png", link:"https://moaaz-verse-kl4j.vercel.app/"},
-    {title:"Salary Sheet - GAS Serve", category:["backend"], img:"images/gasServe.png", link:"https://gas-serve-kodh.vercel.app/"},
+    {title:"Salary Sheet", category:["backend"], img:"images/gasServe.png", link:"https://gas-serve-kodh.vercel.app/"},
     {title:"MoaazChat", category:["fullstack"], img:"images/moaazchat.png", link:"https://moaaz-chat.vercel.app/"},
     {title:"Khedmaty - Services Platform", category:["fullstack"], img:"images/khedmaty.png", link:"https://khadamaty-kappa.vercel.app/"}
 ];
