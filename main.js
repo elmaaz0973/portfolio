@@ -133,3 +133,50 @@ const observer = new IntersectionObserver(entries => {
 }, { threshold: 0.15 });
 
 document.querySelectorAll('.fade').forEach(el => observer.observe(el));
+
+// =====================================================
+// Skills Marquee - two rows, icons via devicon / font-awesome
+// Edit this list any time you add/remove a skill.
+// type: "devicon" uses devicon.min.css classes, "fa" uses font-awesome
+// =====================================================
+const skillsRow1 = [
+    { name: "React",        icon: "devicon-react-original colored",       type: "devicon" },
+    { name: "Vite",         icon: "devicon-vitejs-plain colored",         type: "devicon" },
+    { name: "Axios",        icon: "fa-solid fa-arrow-right-arrow-left",   type: "fa" },
+    { name: "React Router", icon: "devicon-react-original colored",       type: "devicon" },
+    { name: "HTML5",        icon: "devicon-html5-plain colored",          type: "devicon" },
+    { name: "CSS3",         icon: "devicon-css3-plain colored",           type: "devicon" },
+    { name: "JavaScript",   icon: "devicon-javascript-plain colored",     type: "devicon" },
+];
+
+const skillsRow2 = [
+    { name: "Node.js",      icon: "devicon-nodejs-plain colored",         type: "devicon" },
+    { name: "Express",      icon: "devicon-express-original",             type: "devicon" },
+    { name: "SQLite",       icon: "devicon-sqlite-plain colored",         type: "devicon" },
+    { name: "SQL",          icon: "fa-solid fa-database",                 type: "fa" },
+    { name: "Firebase",     icon: "devicon-firebase-plain colored",       type: "devicon" },
+    { name: "VS Code",      icon: "devicon-vscode-plain colored",         type: "devicon" },
+    { name: "Postman",      icon: "devicon-postman-plain colored",        type: "devicon" },
+    { name: "Git",          icon: "devicon-git-plain colored",            type: "devicon" },
+];
+
+function buildSkillChip(skill) {
+    const chip = document.createElement('div');
+    chip.className = 'skill-chip';
+    const iconEl = skill.type === 'fa'
+        ? `<i class="${skill.icon}"></i>`
+        : `<span class="devicon-wrap"><i class="${skill.icon}"></i></span>`;
+    chip.innerHTML = `${iconEl}<span>${skill.name}</span>`;
+    return chip;
+}
+
+function renderSkillsTrack(trackId, skillsList) {
+    const track = document.getElementById(trackId);
+    if (!track) return;
+    // Duplicate the list so the marquee loops seamlessly (translateX -50%)
+    const doubled = [...skillsList, ...skillsList];
+    doubled.forEach(skill => track.appendChild(buildSkillChip(skill)));
+}
+
+renderSkillsTrack('skills-track-1', skillsRow1);
+renderSkillsTrack('skills-track-2', skillsRow2);
