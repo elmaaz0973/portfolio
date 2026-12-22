@@ -1,182 +1,137 @@
-// Matrix Background
-const canvas = document.getElementById('matrix-bg');
-const ctx = canvas.getContext('2d');
+// Theme toggle + the animated background. Everything else on this page is
+// plain HTML and CSS, so the site reads fine with scripts turned off.
 
-let width, height;
-function resizeCanvas() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-}
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
+(function () {
+  var root = document.documentElement;
+  var matrix = {};
+  var btn = document.getElementById('theme-toggle');
+  var saved = null;
 
-const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()_+-=[]{}|;:,.<>/?アィゥェォ';
-const fontSize = 16;
-const columns = width / fontSize;
-const drops = Array(Math.floor(columns)).fill(1);
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
 
-function drawMatrix() {
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = `${fontSize}px monospace`;
-    for (let i = 0; i < drops.length; i++) {
-        const text = chars[Math.floor(Math.random() * chars.length)];
+  function label() {
+    var dark = root.getAttribute('data-theme') !== 'light';
+    if (btn) btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    if (typeof matrix.themeChanged === 'function') matrix.themeChanged();
+  }
+
+  if (btn) {
+    label();
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) {}
+      label();
+    });
+  }
+
+  /* ---------------------------------------------------------
+     Matrix rain background (same motion as the original site)
+     --------------------------------------------------------- */
+
+  (function () {
+    var canvas = document.getElementById('matrix-bg');
+    if (!canvas || !canvas.getContext) return;
+
+    var ctx = canvas.getContext('2d', { alpha: false });
+    var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()_+-=[]{}|;:,.<>/?\u30a2\u30a3\u30a5\u30a7\u30a9';
+    var STEP = 35;             // ms between frames, same as the original
+    var width = 0, height = 0, fontSize = 16, drops = [];
+    var last = 0, raf = null;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function dark() { return root.getAttribute('data-theme') !== 'light'; }
+    function bgColor() { return dark() ? '#0b1220' : '#f7f8fa'; }
+    function fadeColor() { return dark() ? 'rgba(11,18,32,0.17)' : 'rgba(247,248,250,0.17)'; }
+    function charColor() { return dark() ? 'rgba(77,184,245,0.42)' : 'rgba(13,111,168,0.26)'; }
+
+    function size() {
+      var w = canvas.clientWidth || window.innerWidth;
+      var h = canvas.clientHeight || window.innerHeight;
+      if (w === width && h === height) return false;
+      width = canvas.width = w;
+      height = canvas.height = h;
+      fontSize = width < 640 ? 14 : 16;
+      var cols = Math.floor(width / fontSize);
+      drops = new Array(cols);
+      for (var i = 0; i < cols; i++) drops[i] = 1;
+      paintBase();
+      return true;
+    }
+
+    function paintBase() {
+      ctx.fillStyle = bgColor();
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    function draw() {
+      ctx.fillStyle = fadeColor();
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = charColor();
+      ctx.font = fontSize + 'px monospace';
+      for (var i = 0; i < drops.length; i++) {
+        var text = chars.charAt(Math.floor(Math.random() * chars.length));
         ctx.fillText(text, i * fontSize, drops[i] * fontSize);
         if (drops[i] * fontSize > height && Math.random() > 0.975) drops[i] = 0;
         drops[i]++;
+      }
     }
-}
-setInterval(drawMatrix, 35);
 
-// Theme Toggle
-const themeToggle = document.getElementById('theme-toggle');
-if (localStorage.getItem('theme') === 'light') {
-    document.body.classList.add('light');
-    themeToggle.classList.replace('fa-moon', 'fa-sun');
-}
-themeToggle.addEventListener('click', () => {
-    document.body.classList.toggle('light');
-    if (document.body.classList.contains('light')) {
-        themeToggle.classList.replace('fa-moon', 'fa-sun');
-        localStorage.setItem('theme', 'light');
+    function loop(ts) {
+      raf = window.requestAnimationFrame(loop);
+      if (document.hidden) return;
+      if (ts - last < STEP) return;
+      last = ts;
+      draw();
+    }
+
+    matrix.themeChanged = function () {
+      paintBase();
+      if (calm) draw();
+    };
+
+    size();
+    if (calm) {
+      draw();
     } else {
-        themeToggle.classList.replace('fa-sun', 'fa-moon');
-        localStorage.setItem('theme', 'dark');
+      raf = window.requestAnimationFrame(loop);
     }
-});
 
-// Typing Effect
-const texts = [
-    "Full-Stack JavaScript ",
-    "React & Node.js",
-    "UI/UX Enthusiast"
-];
-let count = 0, index = 0;
-function type() {
-    const current = texts[count];
-    document.getElementById('typing').textContent = current.slice(0, ++index);
-    if (index === current.length) {
-        count = (count + 1) % texts.length;
-        index = 0;
-        setTimeout(type, 1800);
-    } else {
-        setTimeout(type, 70);
+    var t = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(t);
+      t = setTimeout(function () { size(); }, 150);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && !calm && !raf) raf = window.requestAnimationFrame(loop);
+    });
+  })();
+
+    /* ---------------------------------------------------------
+     Cards reveal one after another as they scroll into view
+     --------------------------------------------------------- */
+
+  (function () {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+    if (!cards.length) return;
+
+    if (!('IntersectionObserver' in window)) {
+      cards.forEach(function (c) { c.classList.add('in'); });
+      return;
     }
-}
-type();
 
-// Projects Data
-const projects = [
-    {title:"Dental Clinic System", category:["fullstack"], img:"images/dental.png", link:"https://clinic-system-pied.vercel.app/"},
-    {title:"MoaazStore E-commerce", category:["fullstack"], img:"images/store.png", link:"https://moaaz-store-1866.vercel.app/"},
-    {title:"Apple Website Clone", category:["frontend"], img:"images/apple.png", link:"https://apple-project-weld.vercel.app/"},
-    {title:"CRUD System", category:["fullstack"], img:"images/natgas.png", link:"https://natgas-project.vercel.app/"},
-    {title:"MoaazVerse", category:["fullstack"], img:"images/moaazverse.png", link:"https://moaaz-verse-kl4j.vercel.app/"},
-    {title:"Salary Sheet", category:["backend"], img:"images/gasServe.png", link:"https://gas-serve-kodh.vercel.app/"},
-    {title:"MoaazChat", category:["fullstack"], img:"images/moaazchat.png", link:"https://moaaz-chat.vercel.app/"},
-    {title:"Khedmaty - Services Platform", category:["fullstack"], img:"images/khedmaty.png", link:"https://khadamaty-kappa.vercel.app/"}
-];
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var el = entry.target;
+        var i = cards.indexOf(el) % 3;           // stagger within a row
+        el.style.setProperty('--reveal', (i * 90) + 'ms');
+        el.classList.add('in');
+        io.unobserve(el);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
 
-function renderProjects(filter = 'all') {
-    const container = document.getElementById('projects-container');
-    container.innerHTML = '';
-    const filtered = filter === 'all' ? projects : projects.filter(p => p.category.includes(filter));
-    filtered.forEach(p => {
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML = `
-            <img src="${p.img}" alt="${p.title}">
-            <div class="card-content" style="padding:25px;">
-                <h3>${p.title}</h3>
-                <p>Professional ${p.category.join(' & ')} project</p>
-                <a href="${p.link}" target="_blank" class="btn" style="margin-top:15px;display:inline-block;">Live Demo</a>
-            </div>
-        `;
-        container.appendChild(card);
-    });
-}
-renderProjects();
-
-// Filter Buttons
-document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        renderProjects(btn.dataset.filter);
-    });
-});
-
-// Mobile Menu
-document.getElementById('hamburger').addEventListener('click', () => {
-    document.getElementById('nav-menu').classList.toggle('active');
-});
-
-// Language Toggle
-const translations = {
-    en:{about:'About',education:'Education',experience:'Experience',projects:'Projects',skills:'Skills',contact:'Contact'},
-    ar:{about:'من أنا',education:'التعليم',experience:'الخبرات',projects:'المشاريع',skills:'المهارات',contact:'التواصل'}
-};
-document.getElementById('lang-toggle').addEventListener('click', () => {
-    const isAr = document.documentElement.lang === 'ar';
-    document.documentElement.lang = isAr ? 'en' : 'ar';
-    document.getElementById('lang-toggle').textContent = isAr ? 'AR' : 'EN';
-});
-
-// Scroll Fade-In
-const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.classList.add('show');
-        }
-    });
-}, { threshold: 0.15 });
-
-document.querySelectorAll('.fade').forEach(el => observer.observe(el));
-
-// =====================================================
-// Skills Marquee - two rows, icons via devicon / font-awesome
-// Edit this list any time you add/remove a skill.
-// type: "devicon" uses devicon.min.css classes, "fa" uses font-awesome
-// =====================================================
-const skillsRow1 = [
-    { name: "React",        icon: "devicon-react-original colored",       type: "devicon" },
-    { name: "Vite",         icon: "devicon-vitejs-plain colored",         type: "devicon" },
-    { name: "Axios",        icon: "fa-solid fa-arrow-right-arrow-left",   type: "fa" },
-    { name: "React Router", icon: "devicon-react-original colored",       type: "devicon" },
-    { name: "HTML5",        icon: "devicon-html5-plain colored",          type: "devicon" },
-    { name: "CSS3",         icon: "devicon-css3-plain colored",           type: "devicon" },
-    { name: "JavaScript",   icon: "devicon-javascript-plain colored",     type: "devicon" },
-];
-
-const skillsRow2 = [
-    { name: "Node.js",      icon: "devicon-nodejs-plain colored",         type: "devicon" },
-    { name: "Express",      icon: "devicon-express-original",             type: "devicon" },
-    { name: "SQLite",       icon: "devicon-sqlite-plain colored",         type: "devicon" },
-    { name: "SQL",          icon: "fa-solid fa-database",                 type: "fa" },
-    { name: "Firebase",     icon: "devicon-firebase-plain colored",       type: "devicon" },
-    { name: "VS Code",      icon: "devicon-vscode-plain colored",         type: "devicon" },
-    { name: "Postman",      icon: "devicon-postman-plain colored",        type: "devicon" },
-    { name: "Git",          icon: "devicon-git-plain colored",            type: "devicon" },
-];
-
-function buildSkillChip(skill) {
-    const chip = document.createElement('div');
-    chip.className = 'skill-chip';
-    const iconEl = skill.type === 'fa'
-        ? `<i class="${skill.icon}"></i>`
-        : `<span class="devicon-wrap"><i class="${skill.icon}"></i></span>`;
-    chip.innerHTML = `${iconEl}<span>${skill.name}</span>`;
-    return chip;
-}
-
-function renderSkillsTrack(trackId, skillsList) {
-    const track = document.getElementById(trackId);
-    if (!track) return;
-    // Duplicate the list so the marquee loops seamlessly (translateX -50%)
-    const doubled = [...skillsList, ...skillsList];
-    doubled.forEach(skill => track.appendChild(buildSkillChip(skill)));
-}
-
-renderSkillsTrack('skills-track-1', skillsRow1);
-renderSkillsTrack('skills-track-2', skillsRow2);
+    cards.forEach(function (c) { io.observe(c); });
+  })();
+})();
